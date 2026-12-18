@@ -1,0 +1,745 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{R}
+\newcommand{\W}{W}
+\newcommand{\Psione}{\Psi_1}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\dd}{\,d}
+
+\title[Asymptotic variance of average precision]{Sharp bounds for the asymptotic variance of average precision}
+\author{Michael Bushko}
+\address{Independent researcher, Pennsylvania, USA}
+\thanks{Correspondence to \href{mailto:pro.michael.bushko@gmail.com}{pro.michael.bushko@gmail.com}. ORCID iD \href{https://orcid.org/0009-0000-9485-3239}{0009-0000-9485-3239}}
+\subjclass[2020]{Primary 62G20; Secondary 49K15, 62H30, 65G40}
+\keywords{Asymptotic variance, average precision, computer-assisted proof, precision--recall curve, sample size}
+\date{18 December 2026. Version 1.0. \href{https://doi.org/10.5281/zenodo.25387895}{doi:10.5281/zenodo.25387895}}
+\hypersetup{pdftitle={Sharp bounds for the asymptotic variance of average precision},pdfauthor={Michael Bushko}}
+
+\begin{document}
+\begin{abstract}
+How many positive cases does a test set need to estimate average precision to a given accuracy? For independent observations with continuous scores, Jiang bounded the product of prevalence and asymptotic variance by $9/16$ and conjectured that its supremum is below $0.40$. Relying on the variance formula in Jiang's preprint, we locate this supremum between $0.387420806022$ and $0.387420806093$. We prove that every maximising curve in an enlarged class has a constrained form. Its initial segment solves a differential system, after which precision rises as further positives enter the ranking without additional negatives, then falls to zero. A computer-assisted proof encloses the remaining parameters by interval arithmetic. A separate polynomial argument gives bounds at specified values of average precision. Lean~4 verifies that the curve supremum exceeds $0.3874$ and is at most $0.39302$. The sharp result gives an asymptotic 95\% margin of five percentage points with 596 expected positives. For fixed class counts we prove separate finite-sample bounds at the sample prevalence.
+\end{abstract}
+
+\maketitle
+\section{Introduction}
+
+Suppose that a fraud detector ranks transactions for investigation. At each fraud in the ranked list, record the fraction of transactions inspected so far that were fraudulent. The mean of these fractions is empirical average precision (AP). If only one transaction in a thousand is fraudulent, a test set of 100{,}000 transactions contains just 100 frauds on average. How precisely can such a test set measure AP before we know how well the detector ranks transactions?
+
+Jiang's preprint \cite{Ji} identifies the quantity that governs this question. Let $\pi$ be the fraction of positives in the population and $\sigma^2$ the asymptotic variance on the $\sqrt n$ scale for a sample of size $n$. The normal approximation gives the standard error
+\[
+ \frac{\sigma}{\sqrt n}=\sqrt{\frac{\pi\sigma^2}{n\pi}}.
+\]
+The denominator inside the square root is the expected number of positives. Jiang proved that the numerator is bounded even as prevalence tends to zero. The best possible bound was left open.
+
+We show, by a computer-assisted argument relying on Jiang's variance formula, that the supremum is $0.387420806$ to within $10^{-10}$. For a nominal 95\% margin of five percentage points, the resulting planning rule requires 596 expected positives. Jiang's proved bound gives 865 and the rule based on Jiang's conjecture gives 615. The proof thus justifies the proposed rule and identifies how far its constant can be reduced.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.89\textwidth]{fig1.pdf}
+\caption{A maximising precision--recall curve in the enlarged class (solid) and the curve giving Jiang's lower bound (dashed). On the solid curve, no further negatives enter between recalls $0.146$ and $0.661$. The final drop represents a limit as prevalence tends to zero.}
+\label{fig:curve}
+\end{figure}
+
+\par\penalty-250
+Which rankings make AP hardest to estimate? Figure~\ref{fig:curve} shows the limiting curve identified in Section~\ref{sec:comp}. Precision starts at $2/3$ and rises slowly to about $0.681$. A block of positives then raises it to about $0.906$. The remaining third of the positives contribute vanishingly little to AP. The mean precision is about $0.530$. We do not establish uniqueness.
+
+The proof turns on where negatives can enter the list. Shifting some of them past a block of positives changes the precision at every affected rank. We express that change through two running moments of precision. The resulting optimality conditions force the initial mixture of classes to follow a differential system and restrict the remainder of the ranking to a single block followed by a drop. This reduces a search over curves to a bounded search over a few real parameters.
+
+\section{Background and related work}\label{sec:background}
+
+\subsection{The statistic}
+Let $(S_i,Z_i)$, $1\le i\le n$, be independent copies of a pair $(S,Z)$ comprising a continuous score and a binary label with $\pi=P(Z=1)\in(0,1)$. The scoring rule is fixed. Write $P_s=P(Z=1\mid S\ge s)$ and let $Z_{[j]}$ denote the label at rank $j$ in decreasing score order. With $n_1=\sum_i Z_i>0$,
+\[
+ \mathrm{AP}=E[P_S\mid Z=1],\qquad
+ \widehat{\mathrm{AP}}=\frac{1}{n_1}\sum_{j=1}^n Z_{[j]}
+       \frac{\sum_{i=1}^j Z_{[i]}}{j}.
+\]
+This is the non-interpolated convention used in scikit-learn \cite{Sk}. Each positive contributes once, including itself in the precision at its rank. For fixed $\pi>0$ the probability of no positives is $(1-\pi)^n$, so any bounded convention on this event gives the same limit law.
+
+\subsection{Inference and design}
+Precision depends on class prevalence, a feature of particular interest in imbalanced problems \cite{SR}. Different conventions for the area under a precision--recall curve can give different empirical summaries. Boyd, Eng and Page \cite{Bo} compared estimators and confidence intervals by simulation. Cl\'emen\c con and Vayatis \cite{CV} studied the empirical precision--recall curve away from its endpoints. For AP, even the first few ranks enter the statistic, where the denominators in the running proportions are smallest.
+
+Zhang and Su \cite{ZS} studied random selection. Yuan, Su and Zhu \cite{YSZ} derived a delta-method standard error for scores with finitely many values. For continuous scores and random class counts we rely throughout on Jiang's preprint \cite[Theorem 3.1]{Ji} for
+\[
+ \sqrt n\,(\widehat{\mathrm{AP}}-\mathrm{AP})\ \Longrightarrow\ N(0,\sigma^2)
+\]
+and on its variance formula, recalled in Section~\ref{sec:setting}. Our question concerns the largest possible value of $\pi\sigma^2$ over the underlying laws.
+
+There is a related design problem for the area under the receiver operating characteristic curve. The Wilcoxon statistic gives a pairwise comparison of the classes \cite{vD}, and Blume \cite{Bl} used variance bounds at fixed area to bound sample sizes. In AP the precision at one positive depends on all the observations above it. The integral term in \eqref{J} accounts for the resulting dependence.
+
+\section{Main results}\label{sec:results}
+
+Let $\Psione=\sup\pi\sigma^2$, where the supremum ranges over the joint laws in Section~\ref{sec:background}, allowing $\pi$ to vary. Jiang established $0.3537\le\Psione\le9/16$ and conjectured $\Psione<0.40$ \cite[Conjecture 3.4]{Ji}. Our first result is computer-assisted.
+
+\begin{theorem}\label{main}
+$0.387420806022\le\Psione\le0.387420806093$.
+\end{theorem}
+
+We prove the reduction to curves in Section~\ref{sec:setting} and characterise the possible maximisers in Sections~\ref{sec:extrema} and \ref{sec:dimension}. Section~\ref{sec:comp} gives the computer-assisted enclosure. Rounding its upper endpoint upwards gives a convenient planning constant.
+
+\begin{corollary}\label{plan}
+Let $\varepsilon>0$ and let $z$ be the $(1-\frac{a}{2})$ quantile of the normal distribution, where $1-a$ is the desired confidence level. If the expected number of positives satisfies
+$n\pi\ge 0.38743\,(z/\varepsilon)^2$, then the asymptotic half-width $z\sigma/\sqrt n$ is at most $\varepsilon$ for every distribution. With $0.38742$ in place of $0.38743$ this fails for some distribution and some $\varepsilon$.
+\end{corollary}
+
+\begin{proof}
+$z\sigma/\sqrt n=z\sqrt{\pi\sigma^2/(n\pi)}\le\varepsilon\sqrt{\pi\sigma^2/0.38743}\le\varepsilon$. As $\Psione>0.38742$, some distribution has $\pi\sigma^2>0.38742$, and with $n\pi=0.38742(z/\varepsilon)^2$ its half-width exceeds $\varepsilon$
+(choose $\varepsilon$ so that $n$ is an integer).
+\end{proof}
+
+If the population AP is constrained, one can often improve on the global bound. Our second computer-assisted result uses $M$ for population AP.
+
+\begin{theorem}\label{byscore}
+For each distribution with average precision $M$, $\pi\sigma^2\le b(M)$, where $b$ is the step function of Table \ref{tab:score}.
+\end{theorem}
+
+The polynomial argument of Section~\ref{sec:cert} gives $0.39038$ as a global upper bound independently of Theorem~\ref{main}. Only the entries $0.3875$ in Table~\ref{tab:score} use the sharper theorem. Without it those entries would be $0.3904$.
+
+The distinction between the proofs matters for verification. Analytic statements are proved in the text, with numerical dependencies identified as computer-assisted. A separate, weaker inequality for the curve supremum is verified in Lean (Section~\ref{sec:lean}). Its interpretation as a variance bound still requires Jiang's formula and Lemma~\ref{class}. The results in Section~\ref{sec:experiments} are simulation only. Section~\ref{sec:finite} gives a proved conditional guarantee and states a conjecture about its possible improvement.
+
+\section{Variational formulation}\label{sec:setting}
+\subsection{From distributions to curves}
+Lower the score threshold until a fraction $t$ of all positives has entered the list. This fraction is recall. The positive mass above the threshold is $\pi t$. Write $\pi v(t)$ for the corresponding negative mass, choosing a one-sided convention if a threshold is ambiguous. Precision at that recall is
+
+\[
+ r(t)=\frac{t}{t+v(t)},\qquad v \text{ nondecreasing},\ v\ge0 .
+\]
+Write $M=\int_0^1r$, $T=\int_0^1r^2$, $\R(t)=\frac1t\int_0^tr$ and $\W(t)=\frac1t\int_0^tr^2$. By \cite[Proposition B.1 and Step 1 of the proof of Theorem 3.3]{Ji}, $M=\mathrm{AP}$ and $\pi\sigma^2=J(r)$, where
+\begin{equation}\label{J}
+ J(r)=T-3M^2+2MT+2I,\qquad I=\int_0^1 r\{(2-r)\R-\W\}\dd t .
+\end{equation}
+We rely on that proposition of Jiang's preprint. Let $\mathcal V$ be the set of all $r=t/(t+v)$ with $v:(0,1)\to[0,\infty]$ nondecreasing.
+
+Allowing $v=\infty$ gives a convenient way to describe limits in which the precision of a final group of positives tends to zero. The next lemma proves that enlarging the class in this way leaves the supremum unchanged.
+
+\begin{lemma}\label{class}
+$\Psione=\sup_{\mathcal V}J$, and the supremum is attained in $\mathcal V$.
+\end{lemma}
+\begin{proof}
+The functions $r$, $\R$, $\W$ lie in $[0,1]$, so $J$ is continuous under almost everywhere convergence of $r$. The curve of every distribution is in $\mathcal V$, so $\Psione\le\sup_{\mathcal V}J$. Conversely, let $r\in\mathcal V$ and $v_k=\min(v,k)$.
+For $\pi\le1/(1+k)$ there is a distribution with this $v_k$: place negatives of mass $\pi\dd v_k$ among the positives and the remaining negatives below all positives. Its curve tends to $r$ almost everywhere as $k\to\infty$.
+For the last claim apply Helly's selection theorem to a maximising sequence.
+\end{proof}
+
+For clarity, one can implement the placement in Lemma~\ref{class} with continuous scores. Use a right-continuous version of $v_k$ and a tail coordinate $u$ with score $1-u$. Send positive mass $\pi\dd t$ to $u(t)=\pi(t+v_k(t))$. Its mass in each interval is at most the interval length since $u(t_2)-u(t_1)\ge\pi(t_2-t_1)$ for $t_2>t_1$. Take the remaining part of uniform measure on $(0,1)$ for negatives. Both measures are atomless. At continuity points the positive mass above the threshold is $\pi t$ and total mass is $u(t)$, as required. For Helly's theorem one may first map $v$ to $v/(1+v)$, sending infinity to one.
+
+\subsection{Normalisation and a benchmark}
+
+For the normalisation in \eqref{J}, put
+\[
+ h_1(q)=\int_q^1 r(t)(1-r(t))\frac{\dd t}{t},\qquad
+ A(q)=\int_q^1 r(t)\frac{\dd t}{t}.
+\]
+ In Jiang's Proposition B.1 the two terms added to $\int(r-M)^2$ are twice the following integrals. Fubini gives
+\[
+ \int (r-M)h_1=\int r(1-r)(\R-M),\qquad
+ \int r(1-r)A=\int r(\R-\W).
+\]
+The integrals without limits here are over $(0,1)$, and the tails are bounded by $\log(1/q)$. The constant terms combine to $T-M^2-2M(M-T)$. This uses random class counts in the underlying i.i.d.\ sample.
+
+For example, if $S$ and $Z$ are independent, $r(t)=\pi$ and $I=2\pi^2(1-\pi)$. Substitution gives $J=2\pi^2(1-\pi)$. Its derivative with respect to $\pi$ is $2\pi(2-3\pi)$, so even the largest value for random ranking, $8/27$ at $\pi=2/3$, falls below Jiang's lower bound. A constant precision curve cannot be extremal.
+
+\begin{table}[htbp]
+\centering\emph{Notation for the variational argument}\par\smallskip
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning\\ \midrule
+$t,\ s$ & Recall and its logarithm, $s=\log t$\\
+$v,\ r$ & Negative mass in units of $\pi$, and precision $t/(t+v)$\\
+$M,\ T$ & Integrals of $r$ and $r^2$ over the full recall range\\
+$\R,\ \W$ & Averages of $r$ and $r^2$ up to recall $t$\\
+$D,\ K$ & Coefficients of $\Delta(r^2)$ and $2\Delta r$ in the variation of $J$\\
+$E,\ G$ & Local term $rD+K$ and its weighted tail integral\\
+$H,\ V$ & Quantities related by the identity in Lemma~\ref{HV}\\
+$q_1,\ \alpha$ & End of the opening stretch and end of positive precision\\
+$\rho,\ \delta$ & Values of $r$ and $-D$ at the end of the opening stretch\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Characterisation of extremal curves}\label{sec:extrema}
+A maximiser exists by Lemma~\ref{class}. We first determine which changes in the ranking preserve the monotonicity of $v$. We distinguish intervals on which only positives enter from points where negative mass enters. The latter form the support of the measure $\dd v$ in the interior of the finite part of the curve.
+
+\subsection{First-order conditions}\label{sec:foc}
+Let $r$ be a maximiser. The computer-assisted example with 36 steps in Section~\ref{sec:witness} gives $J(r)>0.3873$. Write $\alpha=\sup\{t:v(t)<\infty\}$, so $0<\alpha\le1$ and $r=0$ on $(\alpha,1)$.
+
+We write $s=\log t$ and use a prime for $d/ds$, so that $\R'=r-\R$ and $\W'=r^2-\W$.
+
+Increasing $v$ on a tail corresponds to placing more negatives at one recall level. Its first-order cost is determined by $G$ below. We first calculate the local coefficients $D$ and $K$ to account for the effect of the change on both running moments.
+
+Put
+\begin{gather*}
+A(t)=\int_t^1\frac ru\dd u,\quad B(t)=\int_t^1\frac{r(2-r)}u\dd u,\quad D=1+2M-2\R-2A,\\ K=T-3M+2\R-\W+B,\quad E=rD+K,\quad G(t)=\int_t^\alpha E\,r^2\frac{\dd u}u .
+\end{gather*}
+Then
+\begin{equation}\label{DK}
+ D'=2\R,\qquad K'=\W-2\R,\qquad D(1)=1,\qquad K(1)=-M .
+\end{equation}
+In particular $D$ is strictly increasing and $D\le1$.
+
+In \eqref{J} the nonlocal part of $2I$ integrates
+$[4r(t)r(u)-2r(t)^2r(u)-2r(t)r(u)^2]/t$ over $0<u<t<1$.
+Collecting changes from both arguments and the moment products gives
+\[
+ \Delta J=\int_0^1\{D\,\Delta(r^2)+2K\,\Delta r\}\dd t
+   +O\big((1+1/a)\|\Delta r\|_1^2\big)
+\]
+for changes supported in $[a,1]$ with $a>0$, since $|\Delta(r^2)|\le2|\Delta r|$ and the interaction kernel there is bounded by $1/a$. For a uniform shift of $v$ by $h$ when $v(0+)>0$, the estimate $|\Delta r(t)|\le C t|h|$ makes the quadratic remainder $O(h^2)$ even at zero. On replacing $r$ by $p$ on a one-sided window of length $h$ at fixed $t>0$, using the trace on that side, the change is
+$h\{\Phi_t(p)-\Phi_t(r)\}+o(h)$ with $\Phi_t(p)=D(t)p^2+2K(t)p$. Write $L(p)=pD+2K$, so $\Phi_t(p)=pL(p)$. For small changes of $v$ we have $\partial r/\partial v=-r^2/t$, so raising $v$ by $h$ on $(t,\alpha)$ changes $J$ by $-2hG(t)+o(h)$.
+Raising a tail is feasible. Conversely, removing a small fraction of $dv$ on any compact interior set $C$ gives derivative $2\int_C G\dd v$ by Fubini. Hence $G\ge0$ and $G$ vanishes on the support by continuity. A positive initial value allows shifts in both directions. This gives the following conditions for a maximiser.
+\begin{itemize}
+\item[(a)] $G\ge0$ on $(0,\alpha)$ and $G=0$ on $\supp dv\cap(0,\alpha)$; if $v(0+)>0$ then also $G(0+)=0$.
+\item[(b)] At a jump of $v$ at a point of $(0,\alpha)$, where $r$ falls from $r_-$ to $r_+$, $E(r_-)\ge0\ge E(r_+)$, where $E(p)=pD+K$; hence $D\ge0$. The jump can be moved to either side, so also $\Phi(r_-)=\Phi(r_+)$. If $D>0$ this gives $L(r_+)=-Dr_-$.
+\item[(c)] If $\alpha<1$, the final drop to $0$ can be moved as well, so $r_-L(r_-)=0$ at $\alpha$.
+\item[(d)] At a point of $\supp dv\cap(0,\alpha)$ where $v$ is continuous, $G$ has a minimum, so $E=0$.
+\end{itemize}
+
+\subsection{Two inequalities and an identity}
+Monotonicity of $v$ limits how fast precision can rise. The next inequalities convert that restriction into bounds on its running moments. They control the signs needed to rule out repeated transitions between stretches with and without new negatives.
+
+\begin{lemma}\label{reach}
+$2\R-\W\ge r$, and $\R>r/2$ where $0<r<1$.
+\end{lemma}
+\begin{proof}
+Fix $t$ and let $k=1/r(t)-1$. As $v$ is nondecreasing, $r(ts)\ge m(s):=s/(s+k)$ for $0<s\le1$. So $2\R-\W=1-\int_0^1(1-r(ts))^2\dd s\ge1-\int_0^1\frac{k^2}{(s+k)^2}\dd s=1-\frac k{1+k}=r(t)$.
+Also $\R\ge\int_0^1m>r(t)/2$, because $m$ is strictly concave with $m(0)=0$, $m(1)=r(t)$.
+\end{proof}
+
+\begin{lemma}\label{second}
+$\R(2-r)-\W>\tfrac12r(1-r)$ where $0<r<1$.
+\end{lemma}
+\begin{proof}
+The left side is the mean over $s\in(0,1)$ of $f(r(ts))$, $f(p)=p(2-r-p)$. Since $f$ is concave and $m(s)\le r(ts)\le1$, $f(r(ts))\ge\min\{f(m(s)),f(1)\}\ge m(s)(1-r)$. Now integrate and use $\int_0^1m>r/2$.
+\end{proof}
+
+Call an interval on which $v$ is constant and positive a \emph{flat piece}. There $r'=r(1-r)$, and by \eqref{DK}
+\begin{align}
+ E'&=Q:=(1-r)(rD-2\R)+\W,\label{Q}\\
+ L'&=Dr(1-r)-2\{\R(2-r)-\W\}<0,\qquad L=L(r).\label{Lp}
+\end{align}
+The inequality in \eqref{Lp} follows from Lemma \ref{second} and $D\le1$. Where $Q=0$, we have $Q'=2(1-r)(2\R-\W-r)+r^2>0$ by Lemma \ref{reach}. So $Q$ changes sign at most once on a flat piece, and then from $-$ to $+$.
+
+\medskip\noindent\emph{Convention at jumps.}
+In the differential arguments below and in Section~\ref{sec:cert}, the formula involving $r^2\dd v/t$ refers only to the continuous part of the bounded-variation differential on compact interior intervals. At a finite jump the exact increment is $\Delta r=-r_-r_+\Delta v/t$. We treat the increments of composite functions separately, using their traces. At a final drop we use the left limit, in particular for $\rho$ if $q_1=\alpha$.
+
+\begin{lemma}\label{HV}
+Let $H=\Phi(r)=rL(r)$ and $V=(D+2\R)\W+2(K+\W-2\R)\R+2I_t$, where $I_t=\frac1t\int_0^tr\{(2-r)\R-\W\}\dd u$. For the maximiser $t(H-V)=-2vG$ on $(0,\alpha)$. In particular $H=V$ wherever $G=0$.
+\end{lemma}
+\begin{proof}
+Differentiation gives $\{t(H-V)\}'=2tEr'$ where $r$ is smooth. In general $dr=r(1-r)\dd s-\frac{r^2}t\dd v$. On the continuous part of $dv$, $E=0$ by (d). At a jump $V$ is continuous and so is $H$, by (b). Since $tr(1-r)=vr^2$,
+\[
+ d\{t(H-V)\}=2vEr^2\dd s=-2v\dd G=-2\dd(vG),
+\]
+the last step because $G=0$ on $\supp dv$. Finally $t(H-V)\to0$ as $t\to0$, since $D$ and $K$ grow at most like $\log(1/t)$, and $vG\to0$, along points of $\supp dv$ tending to $0$, or because $G(0+)=0$ by (a), or trivially if $v=0$ near $0$.
+\end{proof}
+
+\subsection{The shape of a maximiser}\label{sec:shape}
+The crucial step is to exclude gaps in the support of $\dd v$ before the final block of positives. Since $D$ increases, its sign can change only once. A second variation restricts the support where $D>0$, and the first-order conditions then rule out interior jumps and gaps. A flat piece below always refers to $v$. Precision itself rises there.
+
+\begin{proposition}\label{shape}
+A maximiser has one of the following forms.
+\begin{itemize}
+\item[(B)] $v$ is a positive constant on $(0,\alpha)$.
+\item[(A)] There is $q_1\in(0,\alpha)$ or $q_1=\alpha$ such that $v(0+)=0$, $D\le0$ and $E=0$ on $(0,q_1)$, and $v$ is constant on $(q_1,\alpha)$. Moreover $\alpha<1$ and, at $\alpha-$, $rL=V=0$.
+\end{itemize}
+\end{proposition}
+
+\begin{proof}
+\emph{Step 1: $v>0$ on $(0,1)$.} Suppose $v=0$ on a maximal interval $(0,q)$. There $r=\R=\W=1$. If $q=\alpha$, then $J=\alpha-\alpha^2\le\frac14$ by \eqref{J}. Otherwise $q\in\supp dv$, $G(q)=0$, and $E'=1$ on $(0,q)$, so $E\to-\infty$ and $G(t)\to-\infty$ as $t\to0$, against (a).
+
+\emph{Step 2: $r(\alpha-)>0$ when $D(\alpha)>0$.} Otherwise $v\to\infty$ at $\alpha-$, so points of $\supp dv$ accumulate at $\alpha$, and by (b), (d) $E$ vanishes or changes sign at them. As $r\to0$ this gives $K(\alpha)=0$. But $K'=\W-2\R<0$, so $K>0$ and $E>0$ just before $\alpha$, and $G>0$ there, against (a).
+
+\emph{Step 3: where $D>0$, $\supp dv\cap(0,\alpha)$ is discrete, also at $\alpha$.}\ Suppose points of the support accumulate from one side at $t_0\in(0,\alpha]$ with $D(t_0)>0$. Then $r$ has a one-sided limit there, positive by Step 2, and by (b), (d) $E\to0$. Choose support points $q_1<q_2$ on that side, close to $t_0$,
+with $dv((q_1,q_2))>0$, and move all the mass of $dv$ in $(q_1,q_2)$ to $q_1$. The first-order change of $J$ is $0$ as $G=0$ on the support. The remaining change is
+\[
+ (D(t_0)+o(1))\int(\delta r)^2\dd t+O\Bigl(\Bigl(\int|\delta r|\dd t\Bigr)^2\Bigr),
+\]
+because the part of $\delta r$ quadratic in $\delta v$ is multiplied by $2E\to0$. Since $(\int|\delta r|)^2\le(q_2-q_1)\int(\delta r)^2$, the change is positive. Contradiction. So where $D>0$ the support consists of isolated points, which are jumps of $v$.
+
+\emph{Step 4: there is no jump in $(0,\alpha)$.} By (b) a jump at $t_0$ has $D(t_0)\ge0$. Right after it $L\le0$: if $D(t_0)>0$ then $L(r_+)=-Dr_-<0$, and if $D(t_0)=0$ then (b) gives $K=0$, so $L=0$. After $t_0$ we have $D>0$, so by Step 3 only finitely many jumps lie in $[t_1,\alpha)$ for any $t_1>t_0$. Consider the last jump in $(t_0,\alpha)$, or $t_0$ itself if there is none.
+Right after it $L\le0$, by the same argument, and by \eqref{Lp} $L$ decreases on the flat piece that follows. Hence $L<0$ at $\alpha-$. Also $D(\alpha)>0$, so $r(\alpha-)>0$ by Step 2. If $\alpha<1$, this contradicts (c). If $\alpha=1$, then $G(1)=0$, so $V(1)=H(1)=rL<0$ by Lemma \ref{HV}. But by \eqref{J} and \eqref{DK}
+\[
+ V(1)=T+4MT-6M^2+2I=\frac{d}{da}\Big|_{a=1}J(r(\cdot/a)\mathbf 1_{(0,a)}),
+\]
+so a slightly smaller $a$ would increase $J$. Contradiction.
+
+\emph{Step 5: where $D<0$ there are no gaps.} There $v$ is continuous by (b). Let $(q_1,q_2)$, $0<q_1<q_2<\alpha$, be a component of the complement of the support, with $D(q_2)\le0$. By (d) $E=0$ at both ends, so by \eqref{Q} $E\le0$ and $E\not\equiv0$ inside, while $\int_{q_1}^{q_2}Er^2\dd u/u=G(q_1)-G(q_2)=0$. Contradiction.
+If $v(0+)>0$, the same argument excludes a component $(0,q_2)$, $q_2<\alpha$: there $G(0+)=0\le G$ gives $E(0+)\le0$.
+
+\emph{Conclusion.} By Steps 3 and 4 the support has no point in $(0,\alpha)$ where $D>0$. With Step 5, either $\supp dv\cap(0,\alpha)=\emptyset$, which is (B), or $\supp dv\supseteq(0,q_1]$ and $v$ is constant on $(q_1,\alpha)$; then $E=0$ on $(0,q_1)$ by (d). In the second case suppose $v(0+)>0$ or, more generally, $A(0+)<\infty$.
+Then $r=-K/D$ has a limit at $0$, which is $0$ since $\int r/u<\infty$; but for small $t$ we have $r'=N/D$ with $N=2\R(1-r)-\W\ge\R(2-2r-\sup_{(0,t)}r)>0$ (see \eqref{ode}) and $D<0$, so $r$ decreases from $0$, which is impossible. Hence $v(0+)=0$ and $A(0+)=\infty$, so $D\to-\infty$ at $0$.
+
+It remains to treat the end in case (A). If $q_1=\alpha$, then $D(\alpha)\le0<D(1)$, so $\alpha<1$. If $q_1<\alpha=1$, then $G(1)=0$ gives $rL=H=V\ge0$ at $1$, where $L=r-2M=r-2\R<0$ by Lemma \ref{reach}. Contradiction. So $\alpha<1$. Now $G(\alpha)=0$, so $V=H=rL=0$ at $\alpha$ by (c).
+(If $r(\alpha-)=0$, then $D(\alpha)\le0$ by Step 2 and $q_1=\alpha$, as $r$ increases on a flat piece. Section \ref{sec:reduce} excludes this, so in fact $L=0$.)
+\end{proof}
+
+For detail on the second variation in Step 3, $r_{\rm new}=r+\Delta r$ satisfies
+\[
+ \Delta r=-r^2\Delta v/t+(\Delta r)^2/r_{\rm new}.
+\]
+The first term integrates against $2E$ to zero by the support condition on $G$. The coefficient of $(\Delta r)^2$ is therefore $D+2E/r_{\rm new}$, uniformly positive on sufficiently short intervals on the chosen side. The remaining double integral is bounded by a constant times the interval length times $\int(\Delta r)^2$, as in Section~\ref{sec:foc}.
+
+\section{Reduction to finitely many parameters}\label{sec:dimension}
+In case (B) one constant fixes the precision curve up to the cutoff. In case (A) the relation $E=0$ determines the evolution on the opening stretch. Once the values at the transition are known, the rest of the curve can be integrated explicitly.
+
+\subsection{The opening stretch}\label{sec:curve}
+
+In case (A), on $(0,q_1)$ we have $r=-K/D$, and \eqref{DK} gives the autonomous system
+\begin{equation}\label{ode}
+ r'=\frac ND,\quad N=2\R(1-r)-\W,\qquad \R'=r-\R,\quad \W'=r^2-\W,\quad D'=2\R ,
+\end{equation}
+with $D<0$ and $D\to-\infty$ as $t\to0$. That $v$ is nondecreasing means $r'\le r(1-r)$.
+
+\begin{lemma}\label{mono}
+On $(0,q_1)$, either $r\equiv\frac23$, or $r>\frac23$ and $r$ increases, or $r<\frac23$ and $r$ decreases; and $r\to\frac23$ as $t\to0$. Consequently, with $\rho=r(q_1)$, the values $\R,\W$ at $q_1$ satisfy
+\[
+ \R\text{ is between }\rho\text{ and }\tfrac23,\qquad \R^2\le\W\le(\rho+\tfrac23)\R-\tfrac23\rho .
+\]
+\end{lemma}
+\begin{proof}
+Where $N=0$ we have $r'=0$ and $N'=r(2-3r)$. As $D<0$, $r'$ can change sign only from $-$ to $+$ while $r>\frac23$, and only from $+$ to $-$ while $r<\frac23$. Suppose $r>\frac23$ and $r'<0$ at some time. Then $r'<0$ at all earlier times, so $r$ has a limit $\ell>\frac23$ at $0$,
+$N\to\ell(2-3\ell)<0$, and $r'>0$ near $0$. Contradiction. Similarly $r<\frac23$ and $r'>0$ at some time is impossible; there the limit $\ell=0$ is excluded as at the end of Section \ref{sec:shape}. So $r$ is monotone as stated and has a limit $\ell$ at $0$. If $\ell\ne\frac23$ then, as $D\sim2\ell s$, $r'\sim(2-3\ell)/(2s)$ is not integrable at $s=-\infty$. If $r=\frac23$ at some time, then by the above
+$r=\frac23$ at all earlier times, so $\R=\frac23$, $\W=\frac49$, and this is a constant solution of \eqref{ode}. The bounds on $\R,\W$ follow as $r(t)$ lies between $\rho$ and $\frac23$ for $t<q_1$.
+\end{proof}
+
+Since $E=0$ and $H=V$ on $(0,q_1)$, we can solve for $I_t$:
+\begin{equation}\label{It}
+ 2I_t=-D\{(r-\R)^2+(\W-\R^2)\}+4\R(\R-\W).
+\end{equation}
+
+Thus the state at $q_1$ consists of $\rho$, $\delta=-D$, $\R$ and $\W$. The length of the subsequent flat piece in logarithmic time determines how far to continue the integration. For orientation, the computer-assisted enclosures of Section~\ref{sec:comp} give the following values for Figure~\ref{fig:curve} to six decimal places.
+\[
+\begin{array}{lll}
+ q_1=0.146366,& \rho=0.680970,& \delta=1.735124,\\
+ \alpha=0.661404,& r(\alpha-)=0.906064,& M=0.529977.
+\end{array}
+\]
+
+\subsection{Bounds on the parameters}\label{sec:reduce}
+
+Let $r$ be a maximiser of the form (A), and let $\R,\W,D,K,r$ denote values at $\alpha-$. Because $r=0$ after $\alpha$, \eqref{DK} gives
+\begin{equation}\label{end}
+ M=\alpha\R=\tfrac12(D+2\R-1),\qquad K+\W-2\R=\alpha(\W-3\R),
+\end{equation}
+and $V=0$ gives $J=3M^2-2MT=M^2(3-2\W/\R)$. As $\W\ge\R^2$ and $M\le\R$, $0.3873<M^2(3-2M)$, so
+\begin{equation}\label{M}
+ M>0.424,\qquad D\ge1.848-2\R\ge-0.152 .
+\end{equation}
+If $r(\alpha-)=0$, then $q_1=\alpha$ and $r$ decreases from $\frac23$ to $0$, so $\R\le\frac23$; but $D\le0$ and \eqref{M} give $\R\ge0.924$. So $r(\alpha-)>0$, and $L=0$ at $\alpha-$ in Proposition \ref{shape}(A).
+Let $\tau=\log(\alpha/q_1)$.
+
+\begin{lemma}\label{region}
+$0.45\le\rho\le0.973$, $0\le\delta<14$ and $0\le\tau\le6.91$.
+\end{lemma}
+\begin{proof}
+On the flat piece $K'\le-\R=-D'/2$, as $\W\le\R$. With $K=\rho\delta$, $D=-\delta$ at $q_1$ and $L=0$ at $\alpha$ we get $-\frac12rD\le\rho\delta-\frac12(D+\delta)$, that is, $D(1-r)\le-\delta(1-2\rho)$. Suppose $\rho<0.45$. Then $D\le0$, so $\R\ge0.924$ by \eqref{M}. Since $\R\le\max(\frac23,r)$, also $r\ge0.924$, and $\delta\le0.152\cdot0.076/0.1<0.12$.
+So $\int2\R\dd s=D+\delta<0.12$ over the flat piece. But $r$ rises from below $0.45$ to at least $0.924$, so $\tau>2$, and $1-\R\le0.076\,e$ during the last unit of $s$, so the integral exceeds $1.5$. Contradiction.
+
+The condition $r'\le r(1-r)$ at $q_1$ gives $\frac49-2(1-\rho)\le\W-2\R(1-\rho)\le\rho(1-\rho)\delta$ when $\rho>\frac23$, which with $\delta<14$ implies $\rho\le0.973$. And $\delta\le2\tau-D\le2\tau+0.152<14$ when $\tau\le6.91$.
+
+If $\tau>6.91$, then $(0,q_1)$ is a share $h<e^{-6.91}$ of $(0,\alpha)$. Replace $v$ on it by its later constant value. Using $|\delta r|\le1$ and $0\le r\{(2-r)p-p^2\}\le r(1-r/2)^2\le8/27$ for $p\in[0,1]$, one finds from \eqref{J} that $J$ changes by at most $15h+\frac{16}{27}h\log(1/h)<0.0191$.
+The new curve has the form (B), so its $J$ is at most $0.35375$ by Lemma \ref{B}, and $J(r)<0.3729$. Contradiction.
+\end{proof}
+
+\begin{lemma}\label{B}
+If $v$ is constant on $(0,\alpha)$ and infinite afterwards, then $J\le0.35375$.
+\end{lemma}
+\begin{proof}
+For a curve supported on $(0,\alpha)$ with averages $\R,\W$ and $I_\alpha$ there, $J=\alpha(\W+2I_\alpha)-\alpha^2\R(3\R-2\W)$, so
+\begin{equation}\label{Phi}
+ J\le\Theta:=\frac{(\W+2I_\alpha)^2}{4\R(3\R-2\W)} .
+\end{equation}
+Here $\Theta$ depends only on $x=\alpha/v$. If $x\le0.05$ then $r\le x$, $\R\ge r/2$ and $\W+2I_\alpha\le5r^2$ give $\Theta\le8.7x^2$. If $x\ge10^5$ then $2I_\alpha\le0.002$ and $\Theta<0.26$. On $[0.05,10^5]$ interval arithmetic on 400{,}000 subintervals gives $\Theta\le0.353743$.
+\end{proof}
+
+The last numerical step of Lemma~\ref{B} is computer-assisted. Section~\ref{sec:scalar} gives a separate integer interval calculation of the same bound. Since $0.35375<0.3873$, case (B) cannot maximise $J$. Every maximiser therefore has form (A).
+
+\section{Rigorous numerical verification}\label{sec:comp}
+The search need only retain every possible maximiser. Existence then makes an enclosure of the objective on the retained set a two-sided bound. We use interval arithmetic \cite{MKC} to enclose the competing family, control the errors on the opening stretch and exclude parameter boxes. The supplement describes the exploratory computation and gives instructions for reproducing the proof from the numerical inputs.
+
+\subsection{The constant family}\label{sec:scalar}
+
+For Lemma~\ref{B}, a separate check uses $\ell=\log(1+x)$, $p=x/(1+x)$,
+\[
+ \R=1-\ell/x,\qquad \W=1+(p-2\ell)/x,\qquad
+ \W+2I_\alpha=1+(\ell^2-2\ell p-p)/x .
+\]
+These follow by integrating $t/(t+v)$ and its square on the initial constant-$v$ piece and substituting in $I_\alpha$. In the large-$x$ tail use $2I_\alpha\le\ell^2/x$, decreasing as an upper bound for $x\ge10^5$, and $\R\ge1-\log(1+10^5)/10^5$. On $[0.05,10^5]$ recursive bisection in \texttt{scalar.py} tested 50{,}145 boxes and verified $\Theta<0.353743$ with integer endpoints in units of $10^{-36}$. After extracting powers of two, use $\log x=2\operatorname{arctanh}((x-1)/(x+1))$ on $[1,2]$, with the same formula for $\log2$. Through degree 83 the discarded tail is at most $3/3^{85}<10^{-36}$.
+
+\subsection{Explicit lower bounds}\label{sec:witness}
+
+The supplement includes rational step functions $v$ with 36, 401 and 4{,}001 steps. Integration piece by piece with the logarithm enclosure above gives $J=0.387354309\ldots$, $J>0.38742007$ and $J>0.3874206$, respectively. In particular the threshold $J>0.3873$ used in Section~\ref{sec:foc} and the last claim of Corollary~\ref{plan} have direct witnesses. These examples alone do not certify the full lower endpoint of Theorem~\ref{main}.
+
+\subsection{Approximating the opening stretch}\label{sec:opening}
+Direct integration would have to start at $s=-\infty$. Instead we approximate the two running moments as functions of the current state. A differential inequality converts the defect of each approximation into an error bound valid along the entire preceding trajectory.
+
+At a point of the opening stretch write $\delta=-D>0$. Put $y=\delta^{-1/2}$ and $c=(r-\frac23)/y^3$. We computed explicit polynomials $a(c,y)$, $b(c,y)$ such that $\R\approx\frac23+y^3a$ and $\W\approx\frac49+y^3b$ along solutions. The errors $e_1,e_2$ of these approximations satisfy, exactly, a linear system
+\[
+ e_1'=-y^3d_1-m_{11}e_1-m_{12}e_2,\qquad e_2'=-y^3d_2+m_{21}e_1-m_{22}e_2,
+\]
+where $d_1,d_2$ are the polynomial defects and the $m_{ij}$ are polynomials with $m_{11}\ge0.40$ and $m_{22}\ge0.99$. Solutions exist for all past time and $e_1,e_2$ are bounded, so if $\bar e_1,\bar e_2$ satisfy $m_{11}\bar e_1>|y^3d_1|+|m_{12}|\bar e_2$ and $m_{22}\bar e_2>|y^3d_2|+|m_{21}|\bar e_1$
+throughout a region containing the whole past of the solution, then $|e_i|\le\bar e_i$. Section~\ref{sec:integer} verifies the three descriptions in Table~\ref{tab:head} by rational arithmetic.
+
+\begin{table}[htbp]
+\caption{Computer-assisted error bounds of the polynomial descriptions of the opening stretch.}\label{tab:head}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Region ($c$; $y$) & degrees in $c,y$ & error in $\R$ & error in $\W$\\ \midrule
+$[-0.2,0.3]$; $[0,1.1]$ & 4, 13 & $5.4\cdot10^{-4}$ & $2.4\cdot10^{-4}$\\
+$[-0.12,0.15]$; $[0,0.9]$ & 4, 13 & $6.2\cdot10^{-7}$ & $2.4\cdot10^{-7}$\\
+$[-0.12,0.15]$; $[0,0.9]$ & 7, 27 & $1.1\cdot10^{-10}$ & $3.5\cdot10^{-11}$\\ \bottomrule
+\end{tabular}
+\end{table}
+
+That the past of a solution stays in the region follows from the next lemma.
+
+\begin{lemma}\label{past}
+Let $u=r-\frac23$ at a point of the opening stretch with $y,c,\rho=r,\delta$. If $u>0$ then $\rho-\R\le3\rho u/\delta$ and $0<c\le c_0e^{\frac32\rho y^2}$ at all earlier times, $c_0$ being the value of $c$ at the point. If $u<0$ and $\rho>\frac49$, then $\R-\rho\le2|u|/\delta$ and $|c|\le|c_0|\exp\{(\frac43+6|u|)y^2/(2\rho)\}$ at all earlier times.
+\end{lemma}
+\begin{proof}
+Let $u>0$. From $\W\le(r+\frac23)\R-\frac23r$ and $\R\le r$ we get $-N\le3ru$, so $r'\le3ru/\delta$, and the right side increases in time. As $r-\R$ is an average, with weight $e^{-x}$, of $r(s)-r(s-x)\le x\sup r'$, the first bound follows. Then $-N\ge\R(\R-2+2r)\ge3\R u(1-r/\delta)$, and
+$c'/c=-Ny^2/u-3\R y^2\ge-3\R ry^4$. Since $(y^2)'=2\R y^4$, integrate. The case $u<0$ is similar: $N\le3\R|u|$ gives $|r'|\le2|u|/\delta$, and $N\ge3r|u|-\frac43|u|/\delta$ gives $|c|'/|c|\ge-y^4(\frac43+6|u|)$.
+\end{proof}
+
+\subsection{Certifying the polynomial errors}\label{sec:integer}
+
+The supplement supplies three arrays of fitted Chebyshev coefficients. We interpret their binary64 values as exact rationals and the rectangle endpoints in Table~\ref{tab:head} as exact decimals. Write $R_0=2/3+y^3a$, $W_0=4/9+y^3b$ for the approximants at a point of the opening stretch and $g=b-\frac23(a+c)-y^3ac$. Substitution in \eqref{ode} gives
+\[
+ y'=\R y^3,\qquad c'=y^2g+(-r e_1+e_2)/y .
+\]
+For either row put $(U,f)=(a,c)$ or $(b,4c/3+y^3c^2)$. The forcing term in the error equation is
+\[
+ -y^3\{U-f+y^2gU_c+y^2R_0(3U+yU_y)\}.
+\]
+The matrix multiplying $-(e_1,e_2)^{\top}$ is the identity plus the rows
+$(-ry^2U_c+y^5(3U+yU_y),y^2U_c)$. All these expressions are polynomial.
+
+For each fit, \texttt{polynomial.py} divides the rectangle into $2\times8$ equal subrectangles and converts these expressions to local Chebyshev bases by rational arithmetic. The constant coefficient plus or minus the sum of the absolute values of the others encloses a polynomial. The program verifies the two strict inequalities above with common radii on all 16 subrectangles. Indeed if $\max_i|e_i|/\bar e_i$ ever exceeded one, its upper right derivative while above one would be at most a fixed negative multiple of itself, by the active row. This forces unbounded growth backwards. The exact radii are stored in the verification files. Table~\ref{tab:head} rounds them up for display. The last pair used is smaller than $1.045\cdot10^{-10}$ and $3.358\cdot10^{-11}$.
+
+\subsection{Eliminating the transition parameter}
+At the right endpoint we can recover $\delta$ from moment and boundary identities. This saves one independent coordinate in the initial search.
+
+Use subscripts $s$ for the switch at $q_1$ and no subscripts for values at $\alpha-$. Locally set $p=\rho$, $u=1-p$, $a_s=1-\R_s$, $P_s=1-2\R_s+\W_s$ and $k=q_1u/p$. Put
+\[
+ d=\log\frac{\alpha+k}{q_1+k},\quad h=e^{-d},\quad b_*=1-h,\quad
+ r=p+ub_*,\quad q_1/\alpha=ph/r .
+\]
+In particular $0\le d\le\tau$. Integrating the first two powers of the precision complement on the final stretch gives
+\[
+ Y=1-\R=\frac h r(pa_s+ud),\qquad
+ Z=1-2\R+\W=\frac h r(pP_s+u^2b_*).
+\]
+Integrating \eqref{DK} gives $M=1/2-a_s+d-\delta/2$ and
+$K=p\delta+P_s-Z-d-ub_*$. Put $B_*=3-\W/\R$. By \eqref{end}, $K+\W-2\R=-MB_*$. Hence $L=0$ determines $M$ and then $\delta$,
+\[
+ M=\frac{2-r+2(rY-Z)}{2(B_*-r)},\qquad
+ \delta=1-2a_s+2d-2M .
+\]
+Here $B_*\ge2$. The remaining tests for $L=V=0$ take the form
+\begin{align*}
+ (2p-r)\delta-2b_*\{a_s+u-(P_s-u^2h)/r\}&=0,\\
+ (1+2M)\W-2MB_*\R+2I_\alpha&=0 .
+\end{align*}
+For the last term, set $H_s=2I_{q_1}$ from \eqref{It}. Substitution of $w=\log((t+k)/(q_1+k))$ gives
+\[
+ 2I_\alpha=\frac h r\left[pH_s+
+ 2\left\{p(a_s-P_s+u)d+\frac{ud^2}2-(pa_s+u)ub_*+u^2dh\right\}\right].
+\]
+Indeed the cumulative first and second moments at $t$ are $S=q_1\R_s+t-q_1-kw$ and $T_*=q_1\W_s+t-q_1-2kw+k(u-k/(t+k))$. The contribution to $\alpha I_\alpha$ after the switch integrates $S-T_*+kS/(t+k)$ with respect to $w$.
+
+\subsection{Exhaustion and rounding}\label{sec:exhaust}
+
+At $\alpha-$ the maximiser satisfies $L=0$, $V=0$ and \eqref{end}, together with $J>0.3873$, $\Theta\ge J$, $M>0.424$, $M\le\R$ and $D\le1$. At $q_1$ it satisfies $r'\le r(1-r)$ and, by Lemma \ref{mono}, $N\le0$ if $\rho>\frac23$ and $N\ge0$ if $\rho<\frac23$.
+
+We enclose the two moment values at the transition using local coordinates $s,l$ in the next display. Here $s$ is a fraction in $[0,1]$, distinct from the logarithmic time used in \eqref{ode}.
+
+The initial coordinates are $p,d,s,l$ with $0.45\le p\le0.973$, $0\le d\le6.91$, $s,l\in[0,1]$ and
+\[
+ \R_s=p+(2/3-p)s,\qquad
+ \W_s=\R_s^2+l(p-2/3)^2s(1-s).
+\]
+This covers Lemma~\ref{mono}. We discard boxes only when a necessary condition fails. We transfer boxes to the broad fit when Lemma~\ref{past} puts their whole past in its rectangle. For the constant opening $c=0$ this follows directly. We then search the full broad rectangle in $c,y$ with $y\ge0.267$ since $\delta<14$, and the same range for $d$. Both fit errors vary independently over their certified intervals. We require $\delta=1/y^2$. Before each narrower search the program verifies the past bounds again on the preceding enclosing box. A zero or uncertain denominator requires subdivision unless the box has already been excluded.
+
+The search in \texttt{integer\_search.py} uses integer endpoints in units of $10^{-27}$ and rounds products and reciprocals outwards. For $|x|\le8$ it encloses $\exp(x/16)$ by its Taylor polynomial through degree 26 with remainder at most $2/(2^{27}27!)<10^{-27}$, then squares four times. It intersects direct interval evaluation with the mean value enclosure using interval partial derivatives, including those for the error coordinates. Closed children cover the parent at every split. A stopping tolerance retains the entire residual box.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Pass & Boxes tested & Transferred or retained\\ \midrule
+Initial elimination & 2{,}288 & 109\\
+Broad fit & 7{,}030 & 387\\
+Intermediate fit & 936 & 22\\
+Fine fit & 1{,}468 & 36\\ \bottomrule
+\end{tabular}
+\end{center}
+The last box is the coordinatewise hull of the final 36 boxes, enlarged by the two error intervals. Evaluating \eqref{Phi} once on that hull gives, rounding outwards,
+\[
+ 0.3874208060237\le\Theta\le0.3874208060917 .
+\]
+
+This interval lies strictly inside the one in Theorem~\ref{main}. No existence assertion for any particular retained box is needed.
+
+\begin{proof}[Proof of Theorem \ref{main}]
+A maximiser exists by Lemma \ref{class}, has $J>0.3873$, and has the form (A). So its parameters lie in the last box. Since $V=0$, $\alpha$ is optimal in \eqref{Phi} and $J=\Theta$.
+\end{proof}
+
+\section{Polynomial certificates and formal verification}\label{sec:cert}
+\subsection{Bounds at a given average precision}
+The shape argument locates the global maximum. For a prescribed value of $M$, we can instead bound the integral $2I$ by a function of the running moments and the current precision. We look for a polynomial $U$ for which the change in $tU$ dominates the contribution to $2I$ on every part of the curve. The sign condition on $U_r$ handles downward jumps of precision.
+
+\newpage
+\begin{proposition}\label{cert}
+Let $U(x,w,r)$ be a polynomial such that on the set $0\le r,x\le1$, $x^2\le w\le\min(x,2x-r)$,
+\begin{gather}
+ U+U_x(r-x)+U_w(r^2-w)+U_r\,r(1-r)\ \ge\ 2r\{(2-r)x-w\},\label{H}\\ U_r\le0 .\label{Ur}
+\end{gather}
+Then $J(r)\le\max_{M^2\le w\le M}\{U(M,w,0)+w(1+2M)-3M^2\}$ for every $r\in\mathcal V$ with mean $M$.
+\end{proposition}
+\begin{proof}
+The point $(\R,\W,r)$ stays in the set by Lemma \ref{reach}. By $dr=r(1-r)\dd s-\frac{r^2}t\dd v$ and the two conditions, $\dd\{tU(\R,\W,r)\}\ge2r\{(2-r)\R-\W\}\dd t$; at a jump use \eqref{Ur} along the segment between the two values of $r$, which lies in the set. Integrate from $0$ to $1$: $U(M,T,r(1-))\ge2I$. Then $U(M,T,0)\ge2I$ by \eqref{Ur}. Insert this in \eqref{J}.
+\end{proof}
+
+For Theorem~\ref{byscore} we selected polynomials of degrees four and five by linear programming and rounded their coefficients to multiples of $10^{-5}$. The check uses exact rational arithmetic. On a box, the Bernstein basis functions are nonnegative and sum to one, so the smallest and largest coefficients bound the polynomial \cite{TG}. Subdivision sharpens these bounds. To check \eqref{H} and \eqref{Ur} we cover the domain by the images of the unit cube under
+\[
+ (x,l,m)\mapsto(x,x^2+l(x-x^2),mx),\qquad
+ (x,l,m)\mapsto(x,x^2+l(1-m)(x-x^2),x+m(x-x^2)).
+\]
+The first map covers $r\le x$ and the second covers $r\ge x$.
+
+We bounded the maximum in Proposition~\ref{cert} on intervals of length $0.01$. For each interval we also used Jiang's bounds \cite[proof of Theorem 3.3]{Ji}, namely $2M-3M^2$ for $M<1/4$ and $3M/2-M^2$ otherwise, and the upper bound from Theorem~\ref{main}. We took the smallest applicable bound, then grouped five consecutive intervals at a time by taking their maximum and rounding upwards for Table~\ref{tab:score}. The finer bounds in Figure~\ref{fig:score} use the cap $0.38743$ from $0.48$ to $0.62$. Either adjacent bound holds at a shared endpoint, since each certificate covers its closed interval.
+
+A single degree-six polynomial gives $J\le0.39038$ over the entire range of $M$. An independent integer Bernstein calculation checked this certificate and the 19 score-specific certificates on both parts of the domain, together with all 100 fine bounds and the 20 displayed entries.
+
+\input{table_score.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\textwidth]{fig2.pdf}
+\caption{Bounds for $\pi\sigma^2$ at fixed AP. The upper steps give computer-assisted bounds on intervals of length $0.01$. The lower curve shows numerical examples from a search over step functions (simulation only). Their optimality is open. The horizontal line marks the global supremum.}
+\label{fig:score}
+\end{figure}
+
+\subsection{What is verified in Lean}\label{sec:lean}
+Lean~4 with Mathlib \cite{Lean,ML} verifies, with \eqref{J} as the definition of the objective,
+\[
+ 0.3874<\sup_{\mathcal V}J\le\frac{19651}{50000}=0.39302<0.40 .
+\]
+The lower bound uses an explicit example. The upper bound uses a degree-three polynomial certificate and approximation by step curves. Together with Jiang's variance formula and Lemma~\ref{class}, this proves $0.3874<\Psione\le0.39302<0.40$ and resolves Jiang's Conjecture~3.4. The statistical formula, Lemma~\ref{class}, the sharp enclosure, the degree-six bound and Theorem~\ref{byscore} are outside the formalisation.
+
+\section{Statistical applications}\label{sec:practice}
+
+\subsection{Planning a test set}
+For an asymptotic margin $\varepsilon$ and normal quantile $z$, a bound $C$ on $\pi\sigma^2$ gives a target of $C(z/\varepsilon)^2$ expected positives. Table~\ref{tab:plan} rounds the target up to a whole number. For the proposed design $n\pi=0.40(z/\varepsilon)^2$, Jiang's bound gives a half-width of at most $\sqrt{(9/16)/0.40}\,\varepsilon<1.19\varepsilon$ \cite{Ji}. Theorem~\ref{main} reduces this factor to at most $\sqrt{0.38743/0.40}<0.985$. At five percentage points, the reduction from Jiang's proved bound is about 31\%. Relative to the proposed value $0.40$, it is about 3\%. At one percentage point the target falls from 21{,}609 under $9/16$ to 14{,}884 under Corollary~\ref{plan}.
+
+\begin{table}[htbp]
+\caption{Planning constants and expected positives for $z=1.96$ and $\varepsilon=0.05$. The Lean entry uses the statistical identification in Section~\ref{sec:setting}. The last constant rounds the sharp upper bound upwards.}\label{tab:plan}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Source & $C$ & Expected positives\\ \midrule
+Jiang's proved bound & $9/16$ & 865\\
+Jiang's proposed rule (conjecture in \cite{Ji}) & $0.40$ & 615\\
+Degree three (curve bound verified in Lean) & $0.39302$ & 604\\
+Degree six (computer-assisted) & $0.39038$ & 600\\
+Corollary~\ref{plan} (computer-assisted) & $0.38743$ & 596\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Returning to the fraud example, 100 expected positives give a worst-case planning margin of approximately $1.96\sqrt{0.38743/100}=0.122$. At prevalence $0.001$, a five-point margin calls for $596/0.001=596{,}000$ transactions. The same target count translates into the following total sizes at other prevalences.
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Prevalence & 50\% & 10\% & 5\% & 1\% & 0.1\% & 0.01\%\\
+Cases & 1{,}192 & 5{,}960 & 11{,}920 & 59{,}600 & 596{,}000 & 5{,}960{,}000\\
+\bottomrule
+\end{tabular}
+\end{center}
+A design based on estimated prevalence inherits its uncertainty. Even at known prevalence the realised number of positives is random.
+
+\subsection{Intervals after observing the test set}
+For a fixed law, $n_1/(n\pi)\to1$ in probability. Thus with $n_1>0$ observed positives we use $z\sqrt{0.38743/n_1}$ as the general asymptotic margin. To use the score-specific bound, evaluate it at each candidate population value $M$ and take the smallest interval containing all accepted values, as in the inversion underlying Wilson's interval \cite{Wi}. The acceptance criterion is
+
+\begin{equation}\label{wilson}
+ |\widehat{\mathrm{AP}}-M|\le z\sqrt{b(M)/n_1} ,
+\end{equation}
+
+For a bin $[a,b]$ with bound $B$, intersect it with $[\widehat{\mathrm{AP}}-z\sqrt{B/n_1},\,\widehat{\mathrm{AP}}+z\sqrt{B/n_1}]$. Take the leftmost and rightmost endpoints of the nonempty intersections. At a shared endpoint we accept if either bin accepts. With the $0.01$-step bounds in the supplement, each $B\le0.38743$, so the resulting interval lies inside the general one.
+
+For example, if $\widehat{\mathrm{AP}}=0.90$, $n_1=400$ and $z=1.96$, the general interval is approximately $[0.839,0.961]$. Inverting the fine bounds gives approximately $[0.848,0.942]$ (computer-assisted). Both calculations use just the estimate and positive count. When the individual scores and labels are available, Jiang's plug-in procedure \cite{Ji} estimates the variance for the particular law.
+
+\section{Numerical experiments}\label{sec:experiments}
+The evidence in this section is simulation only. We examined how the nominal 95\% procedures behave at small positive counts. Both experiments redrew samples with zero positives and used $z=1.959964$.
+
+\subsection{Rare positives}\label{sec:rare}
+\input{sim.tex}
+
+\subsection{Resampling from two data sets}\label{sec:real}
+We trained each scoring rule once and used the remaining observations as a fixed population. For Wisconsin diagnostic breast cancer \cite{UCI,Sk}, we used 120 of 569 observations for training, with malignancy as the positive class. We fitted logistic regression on all features and two Gaussian naive Bayes models on restricted feature sets. We considered prevalences of 37\%, 5\% and 1\%.
+
+For credit card fraud \cite{DP,OM}, we used the first 40\% of 284{,}807 transactions in time order for training. The remaining 170{,}885 included 251 of the 492 frauds. We fitted boosted trees and three logistic regressions using different feature sets. We used the pool prevalence, 1\% and 10\%.
+
+For each model and prevalence we computed a reference AP on the pool, weighting the two classes to the chosen shares. For each target count of positives (10, 30, 100 or 300), we rounded the count divided by prevalence to obtain the sample size, omitting sizes above 200{,}000 for fraud. We drew a binomial positive count, redrawing zeros, then sampled with replacement within each class. The reference used a stable sort for ties. Samples used independent Gaussian score perturbations of standard deviation $10^{-9}$, so tie handling can affect the comparison. For nominal 95\% coverage we used $z=1.959964$ and switched from the general margin to \eqref{wilson} at 100 \emph{observed} positives, taking the hull of accepted midpoints on a grid of spacing $10^{-5}$.
+
+Across 36 cancer settings (3{,}000 draws each) and 44 fraud settings (1{,}500 each), the lowest recorded coverages were 97.8\% and 95.3\%, respectively. The latter occurred for boosted trees at the pool fraud rate, with 100 expected positives and reference AP $0.566$. The mean half-length was $0.121$, compared with $0.116$ for $z$ times the empirical standard deviation. Thus the expected positive count times the empirical variance was about $0.35$. The Monte Carlo standard error for this individual coverage estimate is about $0.55$ percentage points. The reported minima depend on the settings examined.
+
+\section{Finite samples}\label{sec:finite}
+The previous intervals use a normal approximation at the population prevalence. We now condition on the class counts and prove finite-sample bounds for the population precision curve reweighted to the observed class proportions. This change of target is important when the observed proportion differs from $\pi$.
+
+\subsection{Conditional bias and variance}
+
+Write $m=n_1\ge1$, $l=n_0\ge0$ and $f=\widehat{\mathrm{AP}}$. Assume independent samples within and across classes, identically distributed within each class, with continuous positive score cdf $F_1$. For a negative score $S_0$ let $H$ be the cdf of $1-F_1(S_0)$. The target here is AP at the \emph{sample prevalence} $m/(m+l)$,
+\[
+ A_*=\int_0^1\frac{mu}{mu+lH(u)}\dd u .
+\]
+All expectations and variances in this section condition on $m,l$. Appendix~\ref{app:finite} proves
+\begin{align*}
+ 0\le Ef-A_*&\le\beta_m
+ =\frac{m^2+2m-(m+1)\sqrt{m^2+2m}+\operatorname{arcosh}(m+1)}{2m},\\
+ \operatorname{Var}(f)&\le V_m=\min\{1/4,C_m/m\}\quad(m\ge2),\\
+ C_m&=1+\frac1m+\frac1{3m^2}+0.7286\left(\frac m{m-1}\right)^2 .
+\end{align*}
+Set $V_1=1/4$. Random ranking with equal class counts gives bias of order $(\log m)/m$, so a uniform bound of order $1/m$ is impossible. By Chebyshev's inequality a conditional interval of coverage at least $1-a$ is
+\[
+ [f-k-\beta_m,\ f+k]\cap[0,1],\qquad k=\sqrt{V_m/a}.
+\]
+The bias allowance is on the lower side because the bias is nonnegative. At 95\% the displayed closed form gives all of $[0,1]$ at 10 and 30 positives and $k\simeq0.592$ at 100.
+
+\subsection{Sharper constants and an open bound}
+The computer-assisted calculation in Appendix~\ref{app:finite} gives the conditional 95\% interval $[f-0.483,f+0.459]\cap[0,1]$ at 100 positives. The upper offset alone is about 3.8 times the asymptotic planning margin. At 8{,}500 positives both offsets are below $0.05$. These are sufficient counts under different assumptions. Their difference does not measure the sample size cost of guaranteeing coverage for a common target.
+
+\emph{Conjecture.} Given the variance formula of \cite{Ji}, we conjecture that $m\operatorname{Var}(f\mid m,l)\le\Psione$ for every $m,l$ and $H$. The conditional bounds above do not establish this.
+
+\section{Discussion and open problems}\label{sec:discussion}
+The extremal ranking combines a gradual increase in precision with a long block of positives and a final loss of precision. Its AP is close to one half, yet its behaviour at early and late ranks differs substantially from random ranking. This helps explain why a bound based on the average alone can improve at the ends of the AP range while leaving little room for improvement near $0.53$.
+
+\subsection{Limitations}
+The bound on the asymptotic variance holds across distributions. Jiang's normal approximation applies at a fixed distribution. We have no uniform rate of convergence that would turn 596 expected positives into a finite-sample coverage guarantee. The conditional result concerns $A_*$, which can differ from AP at the population prevalence. The simulation results describe the chosen curves and two fixed data pools. They do not address training variability, dependent observations or unrepresentative sampling. The asymptotic results assume continuous scores, so a ranking with substantial ties requires separate analysis.
+
+Our statistical conclusions about $\Psione$ rely on Jiang's preprint \cite{Ji}, specifically Theorem~3.1, Proposition~B.1 and Step~1 in the proof of Theorem~3.3. A separate derivation and numerical comparisons agreed with the variance formula. The sharp computer-assisted enclosure depends on the analytic reduction and its implementation. The correspondence between the two has not been formally verified. The Lean result starts from $J$ and has the narrower scope described in Section~\ref{sec:lean}.
+
+\subsection{Open problems}
+Do the transition conditions determine a unique maximising curve? The interval calculation localises every maximiser but does not count solutions. Formalising the shape argument and the numerical enclosure would extend the present Lean result. On the statistical side, a useful next step is a finite-sample tail inequality for AP at the underlying prevalence. Even a proof of the conditional variance conjecture would leave the effects of bias and random class proportions to be controlled. Other questions concern ties and whether analogous reductions are possible for other ranking summaries.
+
+\section*{Data and code availability}
+The accompanying supplement (\href{https://doi.org/10.5281/zenodo.25387895}{Zenodo, version 1.0}) includes the numerical inputs, verification programs, Lean sources, simulation scripts and recorded outputs. The README gives reproduction instructions. The simulations use NumPy \cite{NP} and scikit-learn \cite{Sk}. The breast cancer data are available from the UCI repository \cite{UCI} and through scikit-learn. The fraud data must be obtained separately from OpenML \cite{OM}. Neither data set is required to verify the mathematical results.
+
+\section*{Acknowledgements}
+\subsection*{Funding}
+This research received no funding.
+
+\subsection*{Competing interests}
+The author declares no competing interests.
+
+\subsection*{Use of AI}
+Under the author's direction, Claude (Anthropic, principally Claude Fable 5.2) wrote the original proofs, code and manuscript. Two further Claude sessions provided internal checks that led to corrections to the argument for Theorem~\ref{main} and its exposition. These checks included a separate implementation of the polynomial certificates. OpenAI Codex (GPT-6) re-derived the asymptotic variance, checked its conversion to \eqref{J} and the curve reduction, examined the extremal and finite-sample arguments, and ran numerical comparisons. Codex also implemented the independent numerical checks, added the Lean theorem on the supremum, rebuilt the project against Mathlib and revised the manuscript.
+
+The author has read the paper but has not checked the proofs in detail, and it has not yet been reviewed by an outside mathematician.
+The author takes full responsibility for the content.
+
+\appendix
+\section{Proofs for finite samples}\label{app:finite}
+
+\noindent\textbf{Bias (proved).}
+For a positive score $S_1$, $U=1-F_1(S_1)$ is uniform. It almost surely differs from each independent transformed negative, so comparisons are preserved in reverse order, even if $H$ has atoms. Conditional on a tagged positive having $U=u$, the numbers of positives and negatives above it are independent
+$B\sim\mathrm{Bin}(m-1,u)$ and $Y\sim\mathrm{Bin}(l,H(u))$ for almost every $u$. Its expected precision, integrated over $u$, gives $Ef$. Write $a=mu$, $x=lH(u)$ and $b=a+1-u$. Jensen's inequality in $Y$ gives
+\[
+ E\frac{1+B}{1+B+Y}\ge1-xE\frac1{1+B+x}\ge\frac a{a+x}.
+\]
+Indeed, $y=1/(1+B)$ has mean $[1-(1-u)^m]/a\le1/a$ by integrating the binomial generating function, and $y/(1+xy)$ is increasing and concave.
+
+For the reverse estimate, Jensen's inequality in $B$ gives an upper bound $E[b/(b+Y)]$. If $l=0$ the bias vanishes. Otherwise, conditioning in turn on each negative being above the tagged case gives, for $Y'\sim\mathrm{Bin}(l-1,H(u))$,
+\[
+ E\frac{Y}{b+Y}=xE\frac1{b+1+Y'}\ge\frac{x}{b+1+x}.
+\]
+Since $b+1\le a+2$, the excess over $a/(a+x)$ is at most
+\[
+ \frac{2x}{(a+x)(a+x+2)}\le a+1-\sqrt{a^2+2a},
+\]
+by maximising at $x=\sqrt{a^2+2a}$. Integrating over $u$ gives $\beta_m\sim(\log m)/(2m)$. For random ranking with $l=m$, a tagged positive's position $j$ is uniform on $1,\ldots,2m$ and the expected number of preceding positives is $(j-1)(m-1)/(2m-1)$. Averaging its expected precision gives bias $(\sum_{j=1}^{2m}1/j-1)/(2(2m-1))$.
+
+\medskip\noindent\textbf{Variance (proved).}
+For $m\ge2$ let $g_i$ be AP after deleting observation $i$. The deletion form of Efron--Stein \cite[eq.~(3.6)]{BBLM} gives $\operatorname{Var}(f)\le\sum_i E(f-g_i)^2$ since $g_i$ depends only on the other observations. We bound the sum for each ordering. Let $N_j$ count negatives above the $j$th positive, and $p_j=j/(j+N_j)$.
+
+Deleting the positive of rank $i$ gives
+\[
+ (m-1)(f-g_i)=p_i-f+D_i,\qquad
+ D_i=\sum_{j>i}\frac{N_j}{(j+N_j)(j-1+N_j)} .
+\]
+Maximising each summand at $N_j=\sqrt{j(j-1)}$ bounds it by
+$d_j=(\sqrt j-\sqrt{j-1})^2\le\frac14\log(j/(j-1))$ since $\tanh x\le x$ for $x\ge0$. Thus
+\[
+ c_D=\frac1m\sum_{i=1}^m\left(\sum_{j>i}d_j\right)^2
+ \le\frac1{16}\int_0^1\log^2(1/u)\dd u=\frac18
+\]
+by right endpoint sums. Since $\sum(p_i-f)^2\le m/4$, the triangle inequality bounds the positive contribution to $m\sum_i(f-g_i)^2$ by
+$P_m=(m/(m-1))^2(1/2+\sqrt{c_D})^2$.
+
+Deleting negative $h$ in descending score order increases $mf$ by $\sum_{j:N_j\ge h}t_j(N_j)$, where $t_j(h)=j/[(j+h)(j+h-1)]$ for $h\ge1$. This sum is at most
+\[
+ s_h=\sum_{j=1}^m t_j(h)=\sum_{k=h}^{h+m-1}1/k-m/(m+h).
+\]
+To bound $\sum s_h^2$, put $\phi(x)=\log(1+m/x)-m/(m+x)$. Integrate $1/(x+t)$ over $[h-1,h]\times[0,m]$. By convexity on each unit square the integral is at least the harmonic sum in $s_h$. Also $m/(m+h)\ge m/(m+x+1)$ on that interval. Thus
+\[
+ 0\le s_h\le\int_{h-1}^h\left(\phi(x)+\frac m{(m+x)^2}\right)\dd x .
+\]
+Apply Cauchy--Schwarz on each unit interval and sum. For $p(y)=\phi(my)$, integration by parts using $p'=-1/[y(1+y)^2]$ gives
+\[
+ \int_0^\infty p^2\dd y=2\int_0^\infty\frac{p(y)}{(1+y)^2}\dd y
+ =2\int_0^1(-\log(1-t)-t)\dd t=1.
+\]
+Hence $\sum s_h^2\le m+1+1/(3m)$. Adding $m^{-1}\sum s_h^2$ to $P_m$ proves the stated bound since $(1/2+\sqrt{1/8})^2<0.7286$. The bound $1/4$ follows from $0\le f\le1$.
+
+\medskip\noindent\textbf{Sharper constants (computer-assisted).}
+In the square of the negative deletion sum, positives $j\le k$ share $N_j$ deletions. For $N_j>0$ use $t_k(N_k)\le t_k(N_j)$. Thus we may replace $C_m$ by
+\[
+ P_m+\frac1m\sum_{j=1}^m\max_{1\le h\le m}
+ h\,t_j(h)\left(t_j(h)+2\sum_{k>j}t_k(h)\right).
+\]
+Indeed, for real $h\ge m$ the logarithmic derivative of $h\,t_j(h)t_k(h)$ is $1/h$ minus four reciprocals each at least $1/(2h)$. The maximum is over integers. The program \texttt{check\_finite.py} encloses $10^{14}t_j$ by consecutive integers using division, sums the tails backwards and bounds both square roots in $d_j=2j-1-2\sqrt{j(j-1)}$ and $\sqrt{c_D}$ by integer square roots after scaling. The resulting upper bounds are $1.0520070$ at $m=100$ and $1.0298044$ at $m=8500$. Substitution gives the intervals in Section~\ref{sec:finite}, using $\beta_{100}<0.0241$ and $\beta_{8500}<0.00055$.
+
+\urlstyle{same}
+\begin{thebibliography}{99}
+\bibitem{Bl} J. D. Blume, Bounding sample size projections for the area under a ROC curve, Journal of Statistical Planning and Inference 139 (2009), 711--721.
+
+\bibitem{BBLM} S. Boucheron, O. Bousquet, G. Lugosi and P. Massart, Moment inequalities for functions of independent random variables, Annals of Probability 33 (2005), 514--560.
+\bibitem{Bo} K. Boyd, K. H. Eng and C. D. Page, Area under the precision--recall curve: point estimates and confidence intervals, in: ECML PKDD 2013, Lecture Notes in Computer Science 8190, Springer, 2013, 451--466.
+\bibitem{CV} S. Cl\'emen\c con and N. Vayatis, Nonparametric estimation of the precision--recall curve, in: Proceedings of the 26th International Conference on Machine Learning, 2009, 185--192.
+
+\bibitem{DP} A. Dal Pozzolo, O. Caelen, R. A. Johnson and G. Bontempi, Calibrating probability with undersampling for unbalanced classification, IEEE Symposium Series on Computational Intelligence, 2015, 159--166.
+\bibitem{Lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, Automated Deduction, CADE 28, Springer, 2021, 625--635.
+\bibitem{NP} C. R. Harris et al., Array programming with NumPy, Nature 585 (2020), 357--362.
+
+\bibitem{Ji} W. Jiang, Statistical views on average precision: confidence intervals and test-set sizes, \href{https://arxiv.org/abs/2612.21154v1}{arXiv:2612.21154v1}, 13 December 2026.
+
+\bibitem{ML} The mathlib Community, The Lean mathematical library, Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs, 2020, 367--381.
+\bibitem{MKC} R. E. Moore, R. B. Kearfott and M. J. Cloud, Introduction to Interval Analysis, SIAM, Philadelphia, 2009.
+\bibitem{OM} OpenML, Credit card fraud detection, \href{https://www.openml.org/d/1597}{OpenML 1597}.
+
+\bibitem{Sk} F. Pedregosa et al., Scikit-learn: machine learning in Python, Journal of Machine Learning Research 12 (2011), 2825--2830.
+
+\bibitem{SR} T. Saito and M. Rehmsmeier, The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets, PLOS ONE 10 (2015), e0118432.
+\bibitem{TG} J. Titi and J. Garloff, Fast determination of the tensorial and simplicial Bernstein forms of multivariate polynomials and rational functions, Reliable Computing 25 (2017), 24--37.
+
+\bibitem{vD} D. van Dantzig, On the consistency and the power of Wilcoxon's two sample test, Indagationes Mathematicae 13 (1951), 1--8.
+
+\bibitem{Wi} E. B. Wilson, Probable inference, the law of succession, and statistical inference, Journal of the American Statistical Association 22 (1927), 209--212.
+
+\bibitem{UCI} W. Wolberg, O. Mangasarian, N. Street and W. Street, Breast Cancer Wisconsin (Diagnostic), UCI Machine Learning Repository (1993), \href{https://doi.org/10.24432/C5DW2B}{doi:10.24432/C5DW2B}.
+
+\bibitem{YSZ} Y. Yuan, W. Su and M. Zhu, Threshold-free measures for assessing the performance of medical screening tests, Frontiers in Public Health 3 (2015), 57.
+\bibitem{ZS} P. Zhang and W. Su, Statistical inference on recall, precision and average precision under random selection, in: Proceedings of the 9th International Conference on Fuzzy Systems and Knowledge Discovery, IEEE, 2012, 1348--1352.
+
+\end{thebibliography}
+
+\end{document}

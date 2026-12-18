@@ -1,0 +1,9 @@
+AvgPrec.J_le {r : ℝ → ℝ} (hr : InV r) : J r ≤ 19651 / 50000
+AvgPrec.exists_J_gt : ∃ r, InV r ∧ 0.3874 < J r
+AvgPrec.main_bounds : (∀ (r : ℝ → ℝ), InV r → J r < 0.40) ∧ ∃ r, InV r ∧ 0.3874 < J r
+'AvgPrec.J_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AvgPrec.exists_J_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AvgPrec.main_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AvgPrec.mutation_bound_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AvgPrec.mutation_table_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'audited_sup' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,97 @@
+{
+  "lean": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "modules": {
+    "Poly": {
+      "source": "100441e5a8474d6fed66058b49c2bb0b384c723d0ed6d42608b497117e877cb9",
+      "object": "d3b0da689444306991ba94e4e86b588447ae92b094e5f317d73141be4896f6f9",
+      "exit": 0,
+      "seconds": 45.4,
+      "warnings": 0
+    },
+    "PolySound": {
+      "source": "7337fdd25e8a9128ddd8d6f42c6cfee1a1a245b7fe315b592cd8b1154de213de",
+      "object": "1f7bc4cee741b9f8279eb570e26a5188c29066fec68d976064a78f705b413146",
+      "exit": 0,
+      "seconds": 20.6,
+      "warnings": 0
+    },
+    "CertDefs": {
+      "source": "07f9cda27ca80169cb6ccf3d54e214a7751c757453b77f9d08cb3203e82d3069",
+      "object": "24e8bc593d23323a8cfdfaadaba15f517e9f08382e1bae0ab5710c7e774aaa0e",
+      "exit": 0,
+      "seconds": 20.8,
+      "warnings": 0
+    },
+    "Cert3Data": {
+      "source": "b255678514540cc559b99642f0a148beb9fc738b070ac5c7877b68f12c579e00",
+      "object": "7a5fdbd95385cc799557599e278ed9e295eb2b35448755b787831e8ba94ed93c",
+      "exit": 0,
+      "seconds": 20.8,
+      "warnings": 0
+    },
+    "Defs": {
+      "source": "0dd6577009f8c02abee1353b0ac040bd4659218ec6746e01e8cbe418295d7561",
+      "object": "4be919509803b7cb6e75ac4ca3fc1f4d726498a1bb9c6892af21c280e1ab6a18",
+      "exit": 0,
+      "seconds": 20.3,
+      "warnings": 0
+    },
+    "Running": {
+      "source": "1c3fe3a1b97de813205ffa1c08bc8d2253959e57c26c3b5c5eec3375c18e33d9",
+      "object": "868623142abda83d1d84d71a7b5ed5a1e187e70ecbcd21d819a7e4e691c2e692",
+      "exit": 0,
+      "seconds": 21.6,
+      "warnings": 3
+    },
+    "Upper": {
+      "source": "e64477ff9575c92d733e6dea6fbe1376242571cbe9c897971531aa5b5fb17602",
+      "object": "eeb7a3ea8e6e2715808895e80e162717f1edb0820e07f866d898bb19574ff3ad",
+      "exit": 0,
+      "seconds": 21.9,
+      "warnings": 1
+    },
+    "CertGlue": {
+      "source": "b901438a646baa0b70e587a6e18b305e98bbd154a66b3e930fc02cdea70b39b8",
+      "object": "b094600a47ad4c2b1be2389fb495ed31c90aaaa583c9f180f7e3c60c35cc79d2",
+      "exit": 0,
+      "seconds": 20.7,
+      "warnings": 0
+    },
+    "Cert3": {
+      "source": "a19ebdc0d1a6098be38f3d35a60b70e75bbf8a85be88f59db339e9bcf776d31d",
+      "object": "1c360c255e447ab3224eb734f446f2722a0e27395c85d1325cc4df250f9a604d",
+      "exit": 0,
+      "seconds": 61.2,
+      "warnings": 0
+    },
+    "Audit": {
+      "source": "c31f6c968f49430567c05944f0dea2ecb5afee6419dc452925fd0e9ccf973b5c",
+      "object": "e53a5ed7a9d4db0039ee0fecfdb1bbe91a84af152ba6ce9d9731110ab6ca245a",
+      "exit": 0,
+      "seconds": 21.3,
+      "warnings": 0
+    },
+    "Lower": {
+      "source": "4c2f7c79557e0fc05bf5a8867b5c41ab7a61561595d1fdf2313e3e0044fbe1f9",
+      "object": "35b65ec40dbb22e4a4b8b74df2bcbfdddf449947118bc068aa73638f4c821e76",
+      "exit": 0,
+      "seconds": 21.5,
+      "warnings": 6
+    },
+    "Density": {
+      "source": "946affeb230921db58a6a2d5ecd857105dbaa34d82f95ba88d1073a18b4cf77e",
+      "object": "e627c69280d0033bd75ed9c83cef37c67bb0b519b99621bd5504a600210e35de",
+      "exit": 0,
+      "seconds": 20.5,
+      "warnings": 1
+    },
+    "LeanCheck": {
+      "source": "2a0373229c59fe39134abaf5f6b8b61a4b162a573988584e0d3456aad7bb93fe",
+      "object": "ca1c82e0fa84d03b5d517e541d42c5f985cf7d45eaec4ea5c27688642405c93c",
+      "exit": 0,
+      "seconds": 19.4,
+      "warnings": 0
+    }
+  }
+}

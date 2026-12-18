@@ -1,0 +1,17 @@
+We modelled the positive count by a Poisson variable of mean $\lambda$ before redrawing zeros. Positive recall positions were uniform. Independently, negatives formed a Poisson process with mean measure $\lambda\dd v$ on the finite part of the curve, including any initial mass. Positives beyond the cutoff contributed zero. We approximated the reference AP by midpoint integration with 400{,}000 points. For each of two seeds we used 60 randomly generated curves and 25 fixed curves, with 4{,}000 replications per curve and count.
+
+\begin{table}[htbp]
+\caption{Minimum recorded percentages over the two sets of 85 curves. The second row tests acceptance at the reference AP before taking the interval hull.}\label{tab:rare}
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$\lambda$ & 10 & 20 & 30 & 50 & 100 & 300\\ \midrule
+General coverage & 95.03 & 95.25 & 95.53 & 95.05 & 95.07 & 95.70\\
+Score-specific acceptance & 83.83 & 90.28 & 90.58 & 93.50 & 95.00 & 95.45\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The score-specific check in Table~\ref{tab:rare} uses \eqref{wilson} at the reference AP with the fine bounds. Taking the interval hull can only increase coverage. The low acceptance rates at small counts were concentrated at low AP. Near 95\%, the Monte Carlo standard error for a single setting is about $0.35$ percentage points. This does not account for selection of the minimum.
+
+A separate six-piece approximation to the extremal curve used 16{,}000 draws per count and seed. Recorded coverage of the general interval ranged from 97.53\% to 97.65\% at $\lambda=10$ and from 94.89\% to 95.44\% across $\lambda=100$ and $300$. These observations motivated the switch at 100 observed positives in the next experiment. The threshold is empirical.

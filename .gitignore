@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.olean
+*.ilean
+*.aux
+*.out
+*.synctex.gz
+/paper.log
+/.lake/
+/lean/.lake/
+/realdata/data/
+/verification/checkpoints/

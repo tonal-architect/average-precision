@@ -1,0 +1,14 @@
+(284807, 29) 492
+train frauds 241 population 170885 frauds 251
+fraud, boosted trees               positives  0.1%  true AP 0.566 | 10: 99.0% (range +-0.402, needed +-0.326) | 30: 97.2% (range +-0.227, needed +-0.203) | 100: 95.3% (range +-0.121, needed +-0.116)
+fraud, boosted trees               positives  1.0%  true AP 0.744 | 10: 99.7% (range +-0.401, needed +-0.288) | 30: 99.3% (range +-0.226, needed +-0.165) | 100: 98.9% (range +-0.118, needed +-0.092) | 300: 98.9% (range +-0.066, needed +-0.053)
+fraud, boosted trees               positives 10.0%  true AP 0.837 | 10: 99.9% (range +-0.402, needed +-0.224) | 30: 99.9% (range +-0.226, needed +-0.122) | 100: 99.9% (range +-0.113, needed +-0.066) | 300: 99.8% (range +-0.061, needed +-0.040)
+fraud, logistic regression         positives  0.1%  true AP 0.628 | 10: 99.4% (range +-0.408, needed +-0.309) | 30: 98.5% (range +-0.227, needed +-0.181) | 100: 98.4% (range +-0.121, needed +-0.098)
+fraud, logistic regression         positives  1.0%  true AP 0.785 | 10: 99.5% (range +-0.402, needed +-0.246) | 30: 99.5% (range +-0.225, needed +-0.143) | 100: 99.9% (range +-0.116, needed +-0.076) | 300: 99.5% (range +-0.064, needed +-0.042)
+fraud, logistic regression         positives 10.0%  true AP 0.902 | 10: 100.0% (range +-0.401, needed +-0.166) | 30: 100.0% (range +-0.225, needed +-0.091) | 100: 100.0% (range +-0.106, needed +-0.047) | 300: 100.0% (range +-0.054, needed +-0.028)
+fraud, weak model (3 features)     positives  0.1%  true AP 0.391 | 10: 99.3% (range +-0.404, needed +-0.313) | 30: 98.8% (range +-0.226, needed +-0.178) | 100: 98.0% (range +-0.120, needed +-0.102)
+fraud, weak model (3 features)     positives  1.0%  true AP 0.537 | 10: 98.9% (range +-0.406, needed +-0.322) | 30: 98.7% (range +-0.226, needed +-0.180) | 100: 99.1% (range +-0.121, needed +-0.095) | 300: 99.0% (range +-0.070, needed +-0.055)
+fraud, weak model (3 features)     positives 10.0%  true AP 0.722 | 10: 99.7% (range +-0.399, needed +-0.256) | 30: 99.7% (range +-0.225, needed +-0.148) | 100: 99.7% (range +-0.118, needed +-0.079) | 300: 99.6% (range +-0.067, needed +-0.045)
+fraud, amount only                 positives  0.1%  true AP 0.002 | 10: 100.0% (range +-0.400, needed +-0.005) | 30: 100.0% (range +-0.225, needed +-0.002) | 100: 100.0% (range +-0.077, needed +-0.001)
+fraud, amount only                 positives  1.0%  true AP 0.012 | 10: 100.0% (range +-0.406, needed +-0.035) | 30: 100.0% (range +-0.226, needed +-0.012) | 100: 100.0% (range +-0.083, needed +-0.005) | 300: 100.0% (range +-0.022, needed +-0.003)
+fraud, amount only                 positives 10.0%  true AP 0.119 | 10: 99.7% (range +-0.402, needed +-0.170) | 30: 99.9% (range +-0.225, needed +-0.085) | 100: 99.8% (range +-0.103, needed +-0.042) | 300: 99.8% (range +-0.046, needed +-0.023)

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Please cite the preprint when using this research package."
+title: "Sharp bounds for the asymptotic variance of average precision"
+authors:
+  - family-names: Bushko
+    given-names: Michael
+    orcid: "https://orcid.org/0009-0000-9485-3239"
+version: "1.0"
+date-released: 2026-12-18
+doi: "10.5281/zenodo.25387895"
+repository-code: "https://github.com/tonal-architect/average-precision"
+license:
+  - MIT
+  - CC-BY-4.0
+preferred-citation:
+  type: unpublished
+  title: "Sharp bounds for the asymptotic variance of average precision"
+  authors:
+    - family-names: Bushko
+      given-names: Michael
+      orcid: "https://orcid.org/0009-0000-9485-3239"
+  year: 2026
+  doi: "10.5281/zenodo.25387895"
+  notes: "Zenodo preprint, version 1.0"

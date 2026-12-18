@@ -1,0 +1,12 @@
+AvgPrec/Running.lean:78:0: warning: automatically included section variable(s) unused in theorem `AvgPrec.Curve.Q_nonneg`:
+  h
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit h in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+AvgPrec/Running.lean:79:43: warning: Variable name `u` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _u
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

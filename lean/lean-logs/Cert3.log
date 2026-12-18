@@ -1,0 +1,2 @@
+'AvgPrec.J_le_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AvgPrec.J_lt_two_fifths_step' depends on axioms: [propext, Classical.choice, Quot.sound]

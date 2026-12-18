@@ -1,0 +1,12 @@
+seed 3 n 10 score-specific lowest 0.8922 | under 94%: 6, at AP [0.17, 0.08, 0.02, 0.07, 0.06, 0.03] | general lowest 0.9505 | worst curve, general 0.9765
+seed 3 n 20 score-specific lowest 0.9213 | under 94%: 5, at AP [0.08, 0.02, 0.07, 0.09, 0.06] | general lowest 0.9525 | worst curve, general 0.9688
+seed 3 n 30 score-specific lowest 0.9310 | under 94%: 5, at AP [0.08, 0.02, 0.07, 0.09, 0.06] | general lowest 0.9553 | worst curve, general 0.9618
+seed 3 n 50 score-specific lowest 0.9350 | under 94%: 1, at AP [0.02] | general lowest 0.9505 | worst curve, general 0.9571
+seed 3 n 100 score-specific lowest 0.9500 | under 94%: 0, at AP [] | general lowest 0.9540 | worst curve, general 0.9534
+seed 3 n 300 score-specific lowest 0.9545 | under 94%: 0, at AP [] | general lowest 0.9630 | worst curve, general 0.9489
+seed 17 n 10 score-specific lowest 0.8383 | under 94%: 7, at AP [0.01, 0.01, 0.09, 0.11, 0.06, 0.24, 0.03] | general lowest 0.9503 | worst curve, general 0.9753
+seed 17 n 20 score-specific lowest 0.9028 | under 94%: 6, at AP [0.01, 0.01, 0.09, 0.11, 0.09, 0.06] | general lowest 0.9570 | worst curve, general 0.9690
+seed 17 n 30 score-specific lowest 0.9058 | under 94%: 3, at AP [0.01, 0.11, 0.06] | general lowest 0.9575 | worst curve, general 0.9620
+seed 17 n 50 score-specific lowest 0.9403 | under 94%: 0, at AP [] | general lowest 0.9530 | worst curve, general 0.9570
+seed 17 n 100 score-specific lowest 0.9507 | under 94%: 0, at AP [] | general lowest 0.9507 | worst curve, general 0.9544
+seed 17 n 300 score-specific lowest 0.9570 | under 94%: 0, at AP [] | general lowest 0.9570 | worst curve, general 0.9523
